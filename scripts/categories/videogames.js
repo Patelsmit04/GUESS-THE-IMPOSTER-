@@ -94,3 +94,4 @@ export default {
     { word: 'Spyro the Dragon', hint: 'Purple dragon who glides through fantasy kingdoms, headbutts enemies, and breathes fire to free crystalized dragons', alternateWord: 'Crash Bandicoot' }
   ]
 };
+

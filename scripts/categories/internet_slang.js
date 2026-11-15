@@ -94,3 +94,4 @@ export default {
     { word: 'Deadass', hint: 'New York slang term meaning being completely 100% serious, genuine, and not joking', alternateWord: 'Seriously' }
   ]
 };
+

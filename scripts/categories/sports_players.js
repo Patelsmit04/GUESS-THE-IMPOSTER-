@@ -94,3 +94,4 @@ export default {
     { word: 'Khabib Nurmagomedov', hint: 'Undefeated 29-0 UFC lightweight champion famed for suffocating wrestling and the papakha hat', alternateWord: 'Conor McGregor' }
   ]
 };
+

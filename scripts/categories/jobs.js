@@ -94,3 +94,4 @@ export default {
     { word: 'Judge', hint: 'Courtroom official who presides over legal cases, rules on objections, and sentences convicted felons', alternateWord: 'Lawyer' }
   ]
 };
+

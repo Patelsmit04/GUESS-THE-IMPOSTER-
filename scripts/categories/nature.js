@@ -94,3 +94,4 @@ export default {
     { word: 'Glacial Moraine', hint: 'Ridge or mound of unsorted rocky debris and boulders left behind by a melting retreat of a mountain glacier', alternateWord: 'Glacier' }
   ]
 };
+

@@ -94,3 +94,4 @@ export default {
     { word: 'Esports', hint: 'Organized competitive multiplayer video gaming tournaments where professional players compete on stage for championship trophies', alternateWord: 'Chess' }
   ]
 };
+

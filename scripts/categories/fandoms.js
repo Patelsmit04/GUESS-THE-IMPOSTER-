@@ -93,3 +93,4 @@ export default {
     { word: 'Winnie the Pooh', hint: 'Chubby yellow teddy bear living in the Hundred Acre Wood who loves pots of honey and friends Piglet and Tigger', alternateWord: 'Paddington' }
   ]
 };
+

@@ -94,3 +94,4 @@ export default {
     { word: 'Tow Truck', hint: 'Emergency utility truck equipped with a hydraulic hoist crane or flatbed winch to tow broken-down automobiles', alternateWord: 'Pickup Truck' }
   ]
 };
+

@@ -94,3 +94,4 @@ export default {
     { word: 'Honey Badger', hint: 'Fearless, thick-skinned African mammal known for battling venomous cobras and lions without backing down', alternateWord: 'Wolverine' }
   ]
 };
+

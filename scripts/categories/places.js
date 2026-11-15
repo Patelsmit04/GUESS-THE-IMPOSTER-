@@ -94,3 +94,4 @@ export default {
     { word: 'Ice Skating Rink', hint: 'Chilled indoor arena with a smooth sheet of frozen ice where skaters glide on metal blades under lights', alternateWord: 'Hockey Rink' }
   ]
 };
+

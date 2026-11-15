@@ -94,3 +94,4 @@ export default {
     { word: 'Eraser', hint: 'Rubber block rubbed across paper to remove pencil graphite markings cleanly', alternateWord: 'White-out' }
   ]
 };
+

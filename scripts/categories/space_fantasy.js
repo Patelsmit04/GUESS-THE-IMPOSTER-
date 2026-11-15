@@ -94,3 +94,4 @@ export default {
     { word: 'Sorcerer', hint: 'Spellcaster endowed with innate magical bloodlines who weaves raw elemental magic without books', alternateWord: 'Wizard' }
   ]
 };
+

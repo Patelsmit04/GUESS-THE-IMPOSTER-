@@ -94,3 +94,4 @@ export default {
     { word: 'Rogue', hint: 'Nimble thief who picks mechanical locks, disarms dungeon traps, and strikes deadly backstabs from behind', alternateWord: 'Assassin' }
   ]
 };
+

@@ -94,3 +94,4 @@ export default {
     { word: 'Bali', hint: 'Indonesian island paradise famed for tiered emerald rice terraces, cliffside temples, and surfing', alternateWord: 'Lombok' }
   ]
 };
+

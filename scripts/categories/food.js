@@ -94,3 +94,4 @@ export default {
     { word: 'Chai Latte', hint: 'Steamed milk infused with aromatic black tea spices like cardamom, cinnamon, cloves, and vanilla foam', alternateWord: 'Hot Chocolate' }
   ]
 };
+

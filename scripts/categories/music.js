@@ -94,3 +94,4 @@ export default {
     { word: 'Theremin', hint: 'Eerie electronic musical instrument played without physical contact by waving hands near two metal radio antennas', alternateWord: 'Synthesizer' }
   ]
 };
+

@@ -94,3 +94,4 @@ export default {
     { word: 'Walmart', hint: 'Retail superstore titan with yellow spark logo and ubiquitous rollback prices', alternateWord: 'Target' }
   ]
 };
+
