@@ -401,7 +401,7 @@ export const GameProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!currentPlayersList.every(player => player.hasVoted)) return;
 
     const requiredVotes = Math.max(1, Math.min(settings.imposterCount, currentPlayersList.length - 1));
-    const { voteCounts, highestVotedPlayerIds, maxVotes } = aggregateVotes(currentPlayersList, requiredVotes);
+    const { voteCounts } = aggregateVotes(currentPlayersList, requiredVotes);
 
     // Update votes received
     const updatedPlayers = currentPlayersList.map(p => ({
