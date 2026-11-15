@@ -13,6 +13,8 @@ export const CategoryScreen: React.FC = () => {
   const [selected, setSelected] = useState<Category | 'random'>(currentCat || CATEGORIES[0]);
   const [difficultyFilter, setDifficultyFilter] = useState<'All' | 'Casual' | 'Clever' | 'Wild'>('All');
 
+  const totalWordCount = CATEGORIES.reduce((acc, cat) => acc + cat.words.length, 0);
+
   const filteredCategories = CATEGORIES.filter(cat => {
     if (difficultyFilter === 'All') return true;
     return cat.difficulty === difficultyFilter;
@@ -90,12 +92,12 @@ export const CategoryScreen: React.FC = () => {
                 <Sparkles size={14} className="text-amber-500" />
               </h3>
               <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed">
-                Randomly selects from all 12 categories for unpredictable fun!
+                Randomly selects from all {CATEGORIES.length} categories for unpredictable fun!
               </p>
             </div>
 
             <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500">
-              <span>All 192 words</span>
+              <span>All {totalWordCount} words</span>
               <span className="font-semibold text-indigo-600">
                 {selected === 'random' ? '✓ Selected' : 'Tap to Pick'}
               </span>

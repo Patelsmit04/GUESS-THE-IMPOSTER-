@@ -406,45 +406,106 @@ export const GameProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     // Update votes received
     const updatedPlayers = currentPlayersList.map(p => ({
       ...p,
-      votesReceived: voteCounts[p.id]
+      votesReceived: voteCounts[p.id] || 0
     }));
-
-    const isTie = highestVotedPlayerIds.length !== 1 || maxVotes === 0;
-    const eliminated = isTie
-      ? null
-      : updatedPlayers.find(player => player.id === highestVotedPlayerIds[0]) || null;
 
     const allImposters = updatedPlayers.filter(p => p.role === 'IMPOSTER');
     const imposterIds = allImposters.map(p => p.id);
-    const imposterCaught = eliminated !== null && eliminated.role === 'IMPOSTER';
+    const numImposters = imposterIds.length;
 
-    const caughtImposters = imposterCaught && eliminated ? [eliminated.id] : [];
-    const remainingImposters = imposterIds.filter(id => id !== eliminated?.id);
+    // Sort suspects with votes descending
+    const suspectsWithVotes = [...updatedPlayers]
+      .filter(p => p.votesReceived > 0)
+      .sort((a, b) => b.votesReceived - a.votesReceived);
 
-    const isCrewWin = imposterCaught && remainingImposters.length === 0;
+    const maxVotes = suspectsWithVotes[0]?.votesReceived || 0;
+
+    let eliminatedPlayers: Player[] = [];
+    let isTie = false;
+    let reason = '';
+
+    if (maxVotes === 0) {
+      // Truly 0 votes cast
+      isTie = true;
+      reason = numImposters > 1
+        ? `No votes were cast! The ${numImposters} Imposters slipped away in the confusion!`
+        : 'No votes were cast! The Imposter escaped in the confusion!';
+    } else {
+      const topTied = suspectsWithVotes.filter(p => p.votesReceived === maxVotes);
+      const allTopAreImposters = topTied.every(p => p.role === 'IMPOSTER');
+
+      if (numImposters === 1) {
+        // --- 1 Imposter Mode ---
+        if (topTied.length === 1) {
+          eliminatedPlayers = [topTied[0]];
+        } else {
+          // Tie between multiple suspects in 1-imposter mode
+          isTie = true;
+          reason = 'A tie vote! Without a consensus, no one was eliminated and the Imposter escaped!';
+        }
+      } else {
+        // --- Multi-Imposter Mode (2–4 Imposters) ---
+        if (allTopAreImposters) {
+          // The crew's top accusation tier nailed exclusively Imposters!
+          // (Even if tied 5-5 between the imposters, both are caught!)
+          eliminatedPlayers = topTied;
+        } else if (topTied.length === 1) {
+          // Single clear top vote getter
+          eliminatedPlayers = [topTied[0]];
+
+          // Check if the next tier of votes also clearly identified remaining imposters without a crew tie
+          const remainingImposterCount = numImposters - (topTied[0].role === 'IMPOSTER' ? 1 : 0);
+          if (remainingImposterCount > 0 && suspectsWithVotes.length > 1) {
+            const nextVotes = suspectsWithVotes[1].votesReceived;
+            const nextTied = suspectsWithVotes.filter(p => p.votesReceived === nextVotes);
+            if (nextTied.every(p => p.role === 'IMPOSTER') && nextTied.length <= remainingImposterCount) {
+              eliminatedPlayers.push(...nextTied);
+            }
+          }
+        } else {
+          // Top tier is tied and includes innocent crew members -> Deadlock!
+          isTie = true;
+          reason = `A deadlocked tie vote involving innocent crew! The ${numImposters} Imposters slipped away in the confusion!`;
+        }
+      }
+    }
+
+    // Determine caught and remaining imposters
+    const eliminatedPlayerIds = eliminatedPlayers.map(p => p.id);
+    const caughtImposters = eliminatedPlayers.filter(p => p.role === 'IMPOSTER').map(p => p.id);
+    const remainingImposters = imposterIds.filter(id => !caughtImposters.includes(id));
+
+    // Win condition:
+    // If all imposters in the game are caught -> CREW WINS!
+    // In multi-imposter mode, if all imposters are caught, Crew wins!
+    // In 1-imposter mode, catching that imposter wins.
+    const isCrewWin = !isTie && caughtImposters.length > 0 && remainingImposters.length === 0;
+
+    // Generate descriptive reason if not already assigned
+    if (!reason) {
+      if (isCrewWin) {
+        if (numImposters > 1) {
+          const names = eliminatedPlayers.filter(p => p.role === 'IMPOSTER').map(p => p.name).join(' & ');
+          reason = `Flawless deduction! The table caught all ${numImposters} Imposters (${names})! Total Crew victory!`;
+        } else {
+          reason = `The crew correctly identified ${eliminatedPlayers[0]?.name} as the Imposter!`;
+        }
+      } else if (caughtImposters.length > 0) {
+        const caughtNames = eliminatedPlayers.filter(p => p.role === 'IMPOSTER').map(p => p.name).join(' & ');
+        reason = `The table exposed ${caughtNames} as Imposter(s)! But ${remainingImposters.length} Imposter(s) survived and escaped!`;
+      } else if (eliminatedPlayers.length > 0) {
+        const innocentNames = eliminatedPlayers.map(p => p.name).join(' & ');
+        reason = `${innocentNames} was wrongfully accused! The Imposter team survives!`;
+      } else {
+        reason = `A deadlocked vote! Without consensus, the Imposter team survives!`;
+      }
+    }
 
     const updatedPlayersWithElimination = updatedPlayers.map(p => ({
       ...p,
-      isEliminated: eliminated ? p.id === eliminated.id : false
+      isEliminated: eliminatedPlayerIds.includes(p.id)
     }));
     setPlayers(updatedPlayersWithElimination);
-
-    let reason = '';
-    if (isTie) {
-      reason = imposterIds.length > 1
-        ? `A tie vote! The ${imposterIds.length} Imposters slipped away in the confusion!`
-        : 'A tie vote! The Imposter escaped in the confusion!';
-    } else if (imposterCaught && eliminated) {
-      if (remainingImposters.length === 0) {
-        reason = imposterIds.length > 1
-          ? `The table caught ${eliminated.name}, eliminating the final Imposter! Full Crew victory!`
-          : `The crew correctly identified ${eliminated.name} as the Imposter!`;
-      } else {
-        reason = `The table exposed ${eliminated.name} as an Imposter! However, ${remainingImposters.length} Imposter(s) remain at large!`;
-      }
-    } else {
-      reason = `${eliminated?.name || 'An innocent'} was wrongfully accused! The Imposter team survives!`;
-    }
 
     const initialResult: RoundResult = {
       roundNumber: currentRound,
@@ -452,8 +513,8 @@ export const GameProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       secretWord: secretWordItem?.word || '',
       categoryName: category?.name || '',
       imposterIds,
-      eliminatedPlayerId: eliminated?.id || null,
-      eliminatedPlayerIds: eliminated ? [eliminated.id] : [],
+      eliminatedPlayerId: eliminatedPlayers[0]?.id || null,
+      eliminatedPlayerIds,
       totalImposters: imposterIds.length,
       caughtImposters,
       remainingImposters,

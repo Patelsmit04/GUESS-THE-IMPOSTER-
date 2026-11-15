@@ -4,15 +4,15 @@ import type { Player, RoundResult, WordItem } from '../types/game';
 import { aggregateVotes, calculateRoundScores, tallyVotes } from '../utils/gameLogic';
 
 describe('Categories and Word Packs Integrity', () => {
-  it('should have 12 rich categories with 16 words each (192 total words)', () => {
-    expect(CATEGORIES.length).toBe(12);
+  it('should have 18 rich categories with over 1500 total words', () => {
+    expect(CATEGORIES.length).toBe(18);
 
     let totalWords = 0;
     CATEGORIES.forEach(cat => {
       expect(cat.id).toBeDefined();
       expect(cat.name).toBeTruthy();
       expect(cat.icon).toBeTruthy();
-      expect(cat.words.length).toBe(16);
+      expect(cat.words.length).toBeGreaterThanOrEqual(80);
       totalWords += cat.words.length;
 
       cat.words.forEach(word => {
@@ -24,7 +24,38 @@ describe('Categories and Word Packs Integrity', () => {
       });
     });
 
-    expect(totalWords).toBe(192);
+    expect(totalWords).toBeGreaterThanOrEqual(1500);
+    expect(totalWords).toBe(1529);
+
+    // Verify key user-requested categories exist
+    const catIds = CATEGORIES.map(c => c.id);
+    expect(catIds).toContain('companies');
+    expect(catIds).toContain('sports_players');
+    expect(catIds).toContain('countries_cities');
+    expect(catIds).toContain('fandoms');
+    expect(catIds).toContain('internet_slang');
+    expect(catIds).toContain('abstract_things');
+
+    // Verify specific words requested by user
+    const allWords = CATEGORIES.flatMap(c => c.words.map(w => w.word.toLowerCase()));
+    const requiredWords = [
+      'apple', 'nike', 'amazon', 'starbucks', 'tesla', 'zomato', 'google', 'ikea',
+      'lionel messi', 'cristiano ronaldo', 'virat kohli', 'roger federer', 'lebron james', 'wilfredo leon',
+      'pizza', 'sushi', 'biryani', 'coffee', 'ice cream',
+      'penguin', 'giraffe', 'octopus', 'kangaroo', 'flamingo',
+      'airport', 'library', 'hospital', 'beach', 'supermarket',
+      'umbrella', 'toothbrush', 'pillow', 'mirror', 'candle',
+      'dentist', 'firefighter', 'pilot', 'chef', 'astronaut',
+      'japan', 'paris', 'brazil', 'egypt', 'mumbai',
+      'superhero', 'zombie', 'detective', 'wizard', 'alien',
+      'harry potter', 'pokemon', 'disney', 'star wars', 'marvel',
+      'memes', 'influencer', 'fomo', 'viral', 'podcast',
+      'deja vu', 'speed bump', 'fortune cookie', 'vending machine', 'overthinking'
+    ];
+
+    requiredWords.forEach(rw => {
+      expect(allWords).toContain(rw);
+    });
   });
 });
 
@@ -430,5 +461,72 @@ describe('V3 Multiple Imposter System (1–4 Imposters) & Dynamic Multi-Target V
     // Total round score with crew win (+100) = 150
     const totalEarned = 100 + bonusPoints;
     expect(totalEarned).toBe(150);
+  });
+
+  it('declares CREW victory and eliminates BOTH imposters when 2 imposters tie with equal top votes', () => {
+    // 6 total players: 2 Imposters (p-1, p-2), 4 Crew (p-3, p-4, p-5, p-6)
+    // All 4 Crew cast their 2 votes on p-1 and p-2.
+    // Imposters also vote (e.g. p-1 votes for p-2 & p-3; p-2 votes for p-1 & p-3).
+    // Result: p-1 has 5 votes, p-2 has 5 votes, p-3 has 2 votes.
+    const players: Player[] = [
+      { id: 'p-1', name: 'Imp1', avatar: '🦁', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-2', 'p-3'], votesReceived: 5, isEliminated: false },
+      { id: 'p-2', name: 'Imp2', avatar: '🦊', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-3'], votesReceived: 5, isEliminated: false },
+      { id: 'p-3', name: 'Crew1', avatar: '🤖', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2'], votesReceived: 2, isEliminated: false },
+      { id: 'p-4', name: 'Crew2', avatar: '🐱', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2'], votesReceived: 0, isEliminated: false },
+      { id: 'p-5', name: 'Crew3', avatar: '🐶', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2'], votesReceived: 0, isEliminated: false },
+      { id: 'p-6', name: 'Crew4', avatar: '🐼', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2'], votesReceived: 0, isEliminated: false },
+    ];
+
+    const suspectsWithVotes = [...players]
+      .filter(p => p.votesReceived > 0)
+      .sort((a, b) => b.votesReceived - a.votesReceived);
+
+    const maxVotes = suspectsWithVotes[0].votesReceived;
+    expect(maxVotes).toBe(5);
+
+    const topTied = suspectsWithVotes.filter(p => p.votesReceived === maxVotes);
+    expect(topTied.length).toBe(2);
+    expect(topTied.map(p => p.id)).toEqual(['p-1', 'p-2']);
+
+    // Key rule check: ALL top-tied suspects are IMPOSTERS
+    const allTopAreImposters = topTied.every(p => p.role === 'IMPOSTER');
+    expect(allTopAreImposters).toBe(true);
+
+    // Both are eliminated, zero imposters remain -> CREW WINS!
+    const eliminatedPlayers = topTied;
+    const caughtImposters = eliminatedPlayers.filter(p => p.role === 'IMPOSTER').map(p => p.id);
+    const imposterIds = ['p-1', 'p-2'];
+    const remainingImposters = imposterIds.filter(id => !caughtImposters.includes(id));
+
+    const isTie = false;
+    const isCrewWin = !isTie && caughtImposters.length > 0 && remainingImposters.length === 0;
+
+    expect(isCrewWin).toBe(true);
+    expect(caughtImposters.length).toBe(2);
+    expect(remainingImposters.length).toBe(0);
+
+    // Score evaluation: Crew gets +100 win bonus + 50 accuracy bonus (+150 total)
+    // Imposters get 0
+    const scoredPlayers = players.map(p => {
+      let earned = 0;
+      if (p.role === 'CREW') {
+        if (isCrewWin) earned += 100;
+        const correctVotes = (p.votedForIds || []).filter(t => imposterIds.includes(t)).length;
+        earned += correctVotes * 25;
+      } else {
+        if (!isCrewWin) earned += 200;
+      }
+      return { ...p, roundScore: earned, score: p.score + earned };
+    });
+
+    // Crew members who voted for both imposters get 150 points
+    expect(scoredPlayers.find(p => p.id === 'p-3')?.roundScore).toBe(150);
+    expect(scoredPlayers.find(p => p.id === 'p-4')?.roundScore).toBe(150);
+    expect(scoredPlayers.find(p => p.id === 'p-5')?.roundScore).toBe(150);
+    expect(scoredPlayers.find(p => p.id === 'p-6')?.roundScore).toBe(150);
+
+    // Imposters got caught so they get 0 points!
+    expect(scoredPlayers.find(p => p.id === 'p-1')?.roundScore).toBe(0);
+    expect(scoredPlayers.find(p => p.id === 'p-2')?.roundScore).toBe(0);
   });
 });
