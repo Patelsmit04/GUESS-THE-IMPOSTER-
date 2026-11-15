@@ -529,4 +529,130 @@ describe('V3 Multiple Imposter System (1–4 Imposters) & Dynamic Multi-Target V
     expect(scoredPlayers.find(p => p.id === 'p-1')?.roundScore).toBe(0);
     expect(scoredPlayers.find(p => p.id === 'p-2')?.roundScore).toBe(0);
   });
+
+  it('fairly scores 2 Imposters when 1 is caught (5 votes) and 1 escapes (0 votes): caught gets 0 pts, escaped gets 200 pts, crew gets 25 pts', () => {
+    // 6 players: 2 Imposters (p-1, p-2), 4 Crew (p-3, p-4, p-5, p-6)
+    // Imposter p-1 gets 5 votes (CAUGHT).
+    // Imposter p-2 gets 0 votes (SURVIVED).
+    // Each crew voted for [p-1, p-3] (1 correct vote out of 2).
+    const players: Player[] = [
+      { id: 'p-1', name: 'Imp1', avatar: '🦁', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-3', 'p-4'], votesReceived: 5, isEliminated: true },
+      { id: 'p-2', name: 'Imp2', avatar: '🦊', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-3', 'p-4'], votesReceived: 0, isEliminated: false },
+      { id: 'p-3', name: 'Crew1', avatar: '🤖', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-3'], votesReceived: 2, isEliminated: false },
+      { id: 'p-4', name: 'Crew2', avatar: '🐱', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-4'], votesReceived: 1, isEliminated: false },
+      { id: 'p-5', name: 'Crew3', avatar: '🐶', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-5'], votesReceived: 0, isEliminated: false },
+      { id: 'p-6', name: 'Crew4', avatar: '🐼', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-6'], votesReceived: 0, isEliminated: false },
+    ];
+
+    const result: RoundResult = {
+      roundNumber: 1,
+      winner: 'IMPOSTER',
+      secretWord: 'Pizza',
+      categoryName: 'Food & Drinks',
+      imposterIds: ['p-1', 'p-2'],
+      eliminatedPlayerId: 'p-1',
+      eliminatedPlayerIds: ['p-1'],
+      totalImposters: 2,
+      caughtImposters: ['p-1'],
+      remainingImposters: ['p-2'],
+      votesSummary: { 'p-1': 5, 'p-2': 0, 'p-3': 2, 'p-4': 1, 'p-5': 0, 'p-6': 0 },
+      reason: 'The table exposed Imp1 as an Imposter (0 pts)! But 1 Imposter escaped undetected (+200 pts)!'
+    };
+
+    const scored = calculateRoundScores(players, result);
+
+    // CAUGHT Imposter gets 0 pts!
+    expect(scored.find(p => p.id === 'p-1')?.roundScore).toBe(0);
+
+    // ESCAPED Imposter gets 200 pts!
+    expect(scored.find(p => p.id === 'p-2')?.roundScore).toBe(200);
+
+    // Each Crew gets 25 pts (1 out of 2 correct imposter picks)!
+    expect(scored.find(p => p.id === 'p-3')?.roundScore).toBe(25);
+    expect(scored.find(p => p.id === 'p-4')?.roundScore).toBe(25);
+    expect(scored.find(p => p.id === 'p-5')?.roundScore).toBe(25);
+    expect(scored.find(p => p.id === 'p-6')?.roundScore).toBe(25);
+  });
+
+  it('fairly scores 3 Imposters when 2 are caught and 1 escapes', () => {
+    // 3 Imposters: p-1, p-2, p-3.
+    // p-1 and p-2 are caught (7 and 6 votes). p-3 escapes (0 votes).
+    const players: Player[] = [
+      { id: 'p-1', name: 'Imp1', avatar: '🦁', color: '', role: 'IMPOSTER', score: 50, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-4', 'p-5', 'p-6'], votesReceived: 7, isEliminated: true },
+      { id: 'p-2', name: 'Imp2', avatar: '🦊', color: '', role: 'IMPOSTER', score: 50, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-4', 'p-5', 'p-6'], votesReceived: 6, isEliminated: true },
+      { id: 'p-3', name: 'Imp3', avatar: '🐺', color: '', role: 'IMPOSTER', score: 50, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-4', 'p-5', 'p-6'], votesReceived: 0, isEliminated: false },
+      { id: 'p-4', name: 'Crew1', avatar: '🤖', color: '', role: 'CREW', score: 100, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2', 'p-4'], votesReceived: 0, isEliminated: false },
+      { id: 'p-5', name: 'Crew2', avatar: '🐱', color: '', role: 'CREW', score: 100, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2', 'p-3'], votesReceived: 0, isEliminated: false }
+    ];
+
+    const result: RoundResult = {
+      roundNumber: 2,
+      winner: 'IMPOSTER',
+      secretWord: 'Lion',
+      categoryName: 'Animals',
+      imposterIds: ['p-1', 'p-2', 'p-3'],
+      eliminatedPlayerId: 'p-1',
+      eliminatedPlayerIds: ['p-1', 'p-2'],
+      totalImposters: 3,
+      caughtImposters: ['p-1', 'p-2'],
+      remainingImposters: ['p-3'],
+      votesSummary: { 'p-1': 7, 'p-2': 6, 'p-3': 0 },
+      reason: '2 Imposters were exposed, but 1 escaped!'
+    };
+
+    const scored = calculateRoundScores(players, result);
+
+    // Caught imposters get 0 pts
+    expect(scored.find(p => p.id === 'p-1')?.roundScore).toBe(0);
+    expect(scored.find(p => p.id === 'p-2')?.roundScore).toBe(0);
+
+    // Escaped imposter gets 200 pts
+    expect(scored.find(p => p.id === 'p-3')?.roundScore).toBe(200);
+
+    // Crew 1 got 2 correct votes (p-1, p-2) -> 2 * 25 = 50 pts
+    expect(scored.find(p => p.id === 'p-4')?.roundScore).toBe(50);
+
+    // Crew 2 got 3 correct votes (p-1, p-2, p-3) -> 3 * 25 = 75 pts
+    expect(scored.find(p => p.id === 'p-5')?.roundScore).toBe(75);
+  });
+
+  it('fairly scores 4 Imposters when 3 are caught and 1 escapes', () => {
+    // 4 Imposters: p-1..p-4.
+    // p-1, p-2, p-3 caught; p-4 escapes.
+    const players: Player[] = [
+      { id: 'p-1', name: 'Imp1', avatar: '🦁', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-5', 'p-6', 'p-7', 'p-8'], votesReceived: 8, isEliminated: true },
+      { id: 'p-2', name: 'Imp2', avatar: '🦊', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-5', 'p-6', 'p-7', 'p-8'], votesReceived: 7, isEliminated: true },
+      { id: 'p-3', name: 'Imp3', avatar: '🐺', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-5', 'p-6', 'p-7', 'p-8'], votesReceived: 6, isEliminated: true },
+      { id: 'p-4', name: 'Imp4', avatar: '🐯', color: '', role: 'IMPOSTER', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-5', 'p-6', 'p-7', 'p-8'], votesReceived: 0, isEliminated: false },
+      { id: 'p-5', name: 'Crew1', avatar: '🤖', color: '', role: 'CREW', score: 0, roundScore: 0, clueGiven: true, hasVoted: true, votedForIds: ['p-1', 'p-2', 'p-3', 'p-4'], votesReceived: 0, isEliminated: false }
+    ];
+
+    const result: RoundResult = {
+      roundNumber: 3,
+      winner: 'IMPOSTER',
+      secretWord: 'Mars',
+      categoryName: 'Space & Fantasy',
+      imposterIds: ['p-1', 'p-2', 'p-3', 'p-4'],
+      eliminatedPlayerId: 'p-1',
+      eliminatedPlayerIds: ['p-1', 'p-2', 'p-3'],
+      totalImposters: 4,
+      caughtImposters: ['p-1', 'p-2', 'p-3'],
+      remainingImposters: ['p-4'],
+      votesSummary: { 'p-1': 8, 'p-2': 7, 'p-3': 6, 'p-4': 0 },
+      reason: '3 Imposters exposed, 1 escaped!'
+    };
+
+    const scored = calculateRoundScores(players, result);
+
+    // 3 caught imposters get 0 pts
+    expect(scored.find(p => p.id === 'p-1')?.roundScore).toBe(0);
+    expect(scored.find(p => p.id === 'p-2')?.roundScore).toBe(0);
+    expect(scored.find(p => p.id === 'p-3')?.roundScore).toBe(0);
+
+    // 1 escaped imposter gets 200 pts
+    expect(scored.find(p => p.id === 'p-4')?.roundScore).toBe(200);
+
+    // Crew member accurately voted for all 4 imposters -> 4 * 25 = 100 pts
+    expect(scored.find(p => p.id === 'p-5')?.roundScore).toBe(100);
+  });
 });

@@ -99,6 +99,15 @@ export const ScorecardScreen: React.FC = () => {
                     {isImposter ? (
                       <span className="text-[10px] sm:text-[11px] font-bold text-rose-600 flex items-center gap-0.5">
                         <Flame size={11} /> Imposter
+                        {settings.imposterCount > 1 && (
+                          <span className={`ml-1 text-[9px] font-black px-1.5 py-0.2 rounded border ${
+                            player.isEliminated || (roundResult?.caughtImposters?.includes(player.id))
+                              ? 'bg-slate-100 text-slate-600 border-slate-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}>
+                            {player.isEliminated || (roundResult?.caughtImposters?.includes(player.id)) ? 'Caught' : 'Escaped'}
+                          </span>
+                        )}
                       </span>
                     ) : (
                       <span className="text-[10px] sm:text-[11px] font-bold text-emerald-600 flex items-center gap-0.5">

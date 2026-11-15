@@ -59,6 +59,14 @@ export const calculateRoundScores = (players: Player[], result: RoundResult): Pl
   const isCrewWin = result.winner === 'CREW';
   const imposterIdSet = new Set(result.imposterIds);
 
+  // Set of caught / eliminated imposters
+  const caughtImposterIdSet = new Set(
+    result.caughtImposters && result.caughtImposters.length > 0
+      ? result.caughtImposters
+      : (result.eliminatedPlayerIds?.filter(id => imposterIdSet.has(id)) ||
+         (result.eliminatedPlayerId && imposterIdSet.has(result.eliminatedPlayerId) ? [result.eliminatedPlayerId] : []))
+  );
+
   return players.map(player => {
     const targets = player.votedForIds && player.votedForIds.length > 0
       ? player.votedForIds
@@ -70,8 +78,14 @@ export const calculateRoundScores = (players: Player[], result: RoundResult): Pl
     if (player.role === 'CREW') {
       if (isCrewWin) earned += 100;
       earned += targets.filter(targetId => imposterIdSet.has(targetId)).length * 25;
-    } else if (!isCrewWin) {
-      earned += 200;
+    } else {
+      // Imposter scoring:
+      // Caught / eliminated imposters receive 0 points.
+      // Surviving imposters who evaded detection receive 200 points.
+      const isCaught = caughtImposterIdSet.has(player.id) || player.isEliminated;
+      if (!isCaught) {
+        earned += 200;
+      }
     }
 
     return {

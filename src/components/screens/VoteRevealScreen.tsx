@@ -128,7 +128,9 @@ export const VoteRevealScreen: React.FC = () => {
                   <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
                     <Badge variant="danger" size="sm">
                       {isMultiEliminated
-                        ? `${eliminatedPlayers[0].votesReceived} Votes Each`
+                        ? eliminatedPlayers.every(p => p.votesReceived === eliminatedPlayers[0].votesReceived)
+                          ? `${eliminatedPlayers[0].votesReceived} Votes Each`
+                          : `${eliminatedPlayers.length} Suspects Eliminated`
                         : `${singleEliminated?.votesReceived} Votes`}
                     </Badge>
                   </div>
@@ -159,7 +161,9 @@ export const VoteRevealScreen: React.FC = () => {
 
                   <p className="text-[11px] sm:text-xs text-rose-600 font-semibold mb-3 sm:mb-4 mt-1">
                     {isMultiEliminated
-                      ? `Top accused suspects sharing ${eliminatedPlayers[0].votesReceived} votes each`
+                      ? eliminatedPlayers.every(p => p.votesReceived === eliminatedPlayers[0].votesReceived)
+                        ? `Top accused suspects sharing ${eliminatedPlayers[0].votesReceived} votes each`
+                        : `Top accused suspects voted out this round`
                       : 'Most voted suspect this round'}
                   </p>
 
@@ -218,7 +222,7 @@ export const VoteRevealScreen: React.FC = () => {
                     <div className="mb-2">
                       <h3 className="text-lg sm:text-2xl font-black text-slate-900 mb-1">
                         {allEliminatedAreImposters
-                          ? `Both Were IMPOSTERS!`
+                          ? `${eliminatedPlayers.length === 2 ? 'Both' : 'All'} Were IMPOSTERS!`
                           : `Identities Exposed!`}
                       </h3>
                       <div className="flex flex-wrap items-center justify-center gap-2 mt-1">

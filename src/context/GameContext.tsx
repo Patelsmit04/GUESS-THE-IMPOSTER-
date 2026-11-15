@@ -430,42 +430,62 @@ export const GameProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       reason = numImposters > 1
         ? `No votes were cast! The ${numImposters} Imposters slipped away in the confusion!`
         : 'No votes were cast! The Imposter escaped in the confusion!';
-    } else {
+    } else if (numImposters === 1) {
+      // --- 1 Imposter Mode ---
       const topTied = suspectsWithVotes.filter(p => p.votesReceived === maxVotes);
-      const allTopAreImposters = topTied.every(p => p.role === 'IMPOSTER');
-
-      if (numImposters === 1) {
-        // --- 1 Imposter Mode ---
-        if (topTied.length === 1) {
-          eliminatedPlayers = [topTied[0]];
-        } else {
-          // Tie between multiple suspects in 1-imposter mode
-          isTie = true;
-          reason = 'A tie vote! Without a consensus, no one was eliminated and the Imposter escaped!';
-        }
+      if (topTied.length === 1) {
+        eliminatedPlayers = [topTied[0]];
       } else {
-        // --- Multi-Imposter Mode (2–4 Imposters) ---
-        if (allTopAreImposters) {
-          // The crew's top accusation tier nailed exclusively Imposters!
-          // (Even if tied 5-5 between the imposters, both are caught!)
-          eliminatedPlayers = topTied;
-        } else if (topTied.length === 1) {
-          // Single clear top vote getter
-          eliminatedPlayers = [topTied[0]];
+        // Tie between multiple suspects in 1-imposter mode
+        isTie = true;
+        reason = 'A tie vote! Without a consensus, no one was eliminated and the Imposter escaped!';
+      }
+    } else {
+      // --- Multi-Imposter Mode (2–4 Imposters) ---
+      const voteLevels = Array.from(new Set(suspectsWithVotes.map(p => p.votesReceived)))
+        .sort((a, b) => b - a);
 
-          // Check if the next tier of votes also clearly identified remaining imposters without a crew tie
-          const remainingImposterCount = numImposters - (topTied[0].role === 'IMPOSTER' ? 1 : 0);
-          if (remainingImposterCount > 0 && suspectsWithVotes.length > 1) {
-            const nextVotes = suspectsWithVotes[1].votesReceived;
-            const nextTied = suspectsWithVotes.filter(p => p.votesReceived === nextVotes);
-            if (nextTied.every(p => p.role === 'IMPOSTER') && nextTied.length <= remainingImposterCount) {
-              eliminatedPlayers.push(...nextTied);
-            }
+      let slotsLeft = numImposters;
+
+      for (let i = 0; i < voteLevels.length && slotsLeft > 0; i++) {
+        const levelVotes = voteLevels[i];
+        const tierCandidates = suspectsWithVotes.filter(p => p.votesReceived === levelVotes);
+
+        if (i === 0) {
+          // Top tier evaluation
+          if (tierCandidates.length > slotsLeft) {
+            // More players tied for the top vote than available imposter slots
+            isTie = true;
+            reason = `A deadlocked tie vote involving innocent crew! The ${numImposters} Imposters slipped away in the confusion!`;
+            break;
+          }
+
+          const allAreImposters = tierCandidates.every(p => p.role === 'IMPOSTER');
+          if (allAreImposters) {
+            // All top suspects in this tier are Imposters!
+            eliminatedPlayers.push(...tierCandidates);
+            slotsLeft -= tierCandidates.length;
+          } else if (tierCandidates.length === 1) {
+            // The single top suspect is an innocent Crew member!
+            eliminatedPlayers = [tierCandidates[0]];
+            // Crew convicted an innocent person; stop elimination
+            break;
+          } else {
+            // Top tier has a tie involving an innocent crew member -> Deadlock!
+            isTie = true;
+            reason = `A deadlocked tie vote involving innocent crew! The ${numImposters} Imposters slipped away in the confusion!`;
+            break;
           }
         } else {
-          // Top tier is tied and includes innocent crew members -> Deadlock!
-          isTie = true;
-          reason = `A deadlocked tie vote involving innocent crew! The ${numImposters} Imposters slipped away in the confusion!`;
+          // Subsequent tiers (2nd, 3rd, 4th highest votes)
+          // Only eliminate if all candidates in this tier are Imposters and fit within remaining slots
+          if (tierCandidates.length <= slotsLeft && tierCandidates.every(p => p.role === 'IMPOSTER')) {
+            eliminatedPlayers.push(...tierCandidates);
+            slotsLeft -= tierCandidates.length;
+          } else {
+            // This tier includes crew or exceeds remaining slots; stop eliminating further
+            break;
+          }
         }
       }
     }
@@ -492,7 +512,8 @@ export const GameProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         }
       } else if (caughtImposters.length > 0) {
         const caughtNames = eliminatedPlayers.filter(p => p.role === 'IMPOSTER').map(p => p.name).join(' & ');
-        reason = `The table exposed ${caughtNames} as Imposter(s)! But ${remainingImposters.length} Imposter(s) survived and escaped!`;
+        const remCount = remainingImposters.length;
+        reason = `The table exposed ${caughtNames} as Imposter(s)! But ${remCount} Imposter${remCount > 1 ? 's' : ''} escaped undetected!`;
       } else if (eliminatedPlayers.length > 0) {
         const innocentNames = eliminatedPlayers.map(p => p.name).join(' & ');
         reason = `${innocentNames} was wrongfully accused! The Imposter team survives!`;
